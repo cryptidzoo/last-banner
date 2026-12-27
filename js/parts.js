@@ -1,0 +1,107 @@
+// Body, armour and weapon parts for two-legged units. Written at human scale (1 unit = 1 metre for a
+// 1.85 m soldier); the builder scales them. Each part puts itself on the right bone.
+import { MAT as M, FLAG, arc2, star } from './mesh.js';
+import { HB } from './rig.js';
+import { PI, TAU, clamp, lerp } from './math.js';
+const { sin, cos, max, min, abs, sqrt, pow } = Math;
+
+export const S = [1, -1];
+export const sideBones = s => s > 0 ? { ua: HB.UL, fa: HB.FL, hand: HB.HL, th: HB.TL, sh: HB.SL, ft: HB.AL } : { ua: HB.UR, fa: HB.FR, hand: HB.HR, th: HB.TR, sh: HB.SR, ft: HB.AR };
+// faction emblems as 2D outlines (list of polygons), unit radius
+import { SIGNS } from './emblems.js';
+export const EMBLEM = { ...SIGNS };
+export function emblem(b, name, r, d = .012) { const e = EMBLEM[name]; if (!e || b.q > 1) return; for (const p of e) b.extrude(p.map(v => [v[0] * r, v[1] * r]), d, b.q ? 0 : d * .4); }
+
+// ---------------- limbs ----------------
+// generic lathed limb segment: length L (downwards), radii from top to bottom
+export function limb(b, L, r0, r1, bulge = .1, seg = 10, sx = 1, sz = 1) { b.lathe([[r1 * .9, -L - .01], [r1, -L], [lerp(r1, r0, .45) * (1 + bulge * .6), -L * .55], [r0 * (1 + bulge), -L * .22], [r0, 0], [r0 * .7, .02]], seg, { sx, sz, crease: 70, keep: true }); }
+export function undersuit(b, D, m = M.LEATHER, f = 1) {
+  const k = D.k, lu = D.legU / k, ll = D.legL / k, au = D.armU / k, al = D.armL / k; b.mat(m);
+  for (const s of S) { const B = sideBones(s); b.bone(B.th); limb(b, lu, .085 * f, .06 * f); b.bone(B.sh); limb(b, ll, .062 * f, .042 * f, .18); b.ball(.06 * f, .06 * f, .06 * f, 8); b.bone(B.ua); limb(b, au, .058 * f, .044 * f); b.bone(B.fa); limb(b, al, .046 * f, .032 * f, .15); b.ball(.045 * f, .045 * f, .045 * f, 8); }
+  const hw = D.hipW / k, w = D.waist / k; b.bone(HB.PELVIS); b.lathe([[0, -.14], [.09 * f, -.13], [.15 * f, -.05], [.145 * f, .04], [.12 * f, .1]], 14, { sx: (hw + .06) / .15, sz: .78, crease: 80 }); b.bone(HB.SPINE); b.lathe([[.125 * f, -.02], [.118 * f, w * .5], [.135 * f, w + .04]], 14, { sx: 1.12, sz: .8, crease: 80 });
+}
+export function fist(b, s, m = M.STEEL, r = 1, plated = true) { // closed hand around a grip along Y
+  b.bone(s > 0 ? HB.HL : HB.HR); b.push(); b.scale(r); b.mat(m); b.det(1, () => { for (let i = 0; i < 4; i++) b.tr(0, .036 - i * .025, .012, 0, 0, 0, () => { b.box(.056, .022, .05, .008); b.tr(-s * .0, 0, -.03, 0, 0, 0, () => b.box(.05, .021, .024, .007)); }); b.tr(s * -.012, .02, -.034, s * .5, 0, .2, () => b.box(.022, .07, .03, .008)); }); if (b.q > 1) b.box(.06, .1, .075); if (plated) b.tr(s * .024, 0, -.012, 0, 0, 0, () => { b.box(.03, .095, .072, .012); b.det(0, () => b.rivetRow([s * .016, .03, 0], [s * .016, -.03, 0], 3, .005, [s, 0, 0])); }); b.pop();
+}
+export function boot(b, s, m = M.STEEL, o = {}) {
+  const B = sideBones(s), w = (o.w ?? 1) * 1.12, h = .09 / (o.s ?? 1); b.bone(B.ft); b.push(); b.scale(o.s ?? 1); b.mat(M.RUBBER); b.tr(0, -h + .013, .06, 0, 0, 0, () => b.box(.1 * w, .026, .31, .009, { tx: .96 })); b.mat(m);
+  b.tr(0, -.04, -.03, 0, 0, 0, () => b.box(.092 * w, .088, .13, .026, { tz: .78, tx: .9 })); const n = b.q === 0 ? (o.lames ?? 4) : 1; for (let i = 0; i < n; i++) { const t = i / max(1, n), z = b.q === 0 ? .04 + t * .15 : .1, l = b.q === 0 ? .075 : .2; b.tr(0, -.04 - t * .024, z, 0, .2 + t * .12, 0, () => b.box((.1 - t * .012) * w, .078 - t * .03, l, .02, { tx: .74 })); } b.det(1, () => b.tr(0, .012, -.01, 0, 0, 0, () => b.cyl(.055, .06, .03, 10, .008))); b.pop();
+}
+export function greave(b, D, s, m = M.STEEL, o = {}) {
+  const L = D.legL / D.k, f = o.f ?? 1, B = sideBones(s); b.bone(B.sh); b.mat(m); b.lathe([[.05 * f, -L + .05], [.056 * f, -L + .06, 1], [.058 * f, -L * .75], [.078 * f, -L * .36], [.07 * f, -.07], [.076 * f, -.055, 1], [.066 * f, -.045]], 12, { sz: 1.08, crease: 50 });
+  b.det(1, () => { b.mat(o.trim ?? M.TRIM); b.tr(0, -L + .062, 0, 0, 0, 0, () => b.torus(.056 * f, .007, 14, 6)); b.tr(0, -L * .42, .083 * f, 0, .06, 0, () => b.box(.018, L * .56, .014, .005)); });
+  b.mat(o.knee ?? m); b.tr(0, .005, .045 * f, 0, 0, 0, () => { b.ball(.062 * f, .07 * f, .05 * f, 10); b.det(1, () => { b.mat(o.trim ?? M.TRIM); b.tr(0, 0, .045 * f, 0, 0, 0, () => b.extrude(star(4, .034, .016), .014, .004)); }); });
+}
+export function cuisse(b, D, s, m = M.STEEL, f = 1, lames = 3) {
+  const L = D.legU / D.k, B = sideBones(s); b.bone(B.th); b.mat(m); b.lathe([[.066 * f, -L + .09], [.074 * f, -L + .1, 1], [.088 * f, -L * .5], [.1 * f, -.1], [.104 * f, -.085, 1], [.09 * f, -.07]], 12, { sz: 1.05, crease: 50 }); b.det(0, () => { for (let i = 0; i < lames; i++) b.tr(0, -L * .32 - i * .055, 0, 0, 0, 0, () => b.torus(.094 * f - i * .005, .006, 14, 5)); });
+}
+export function vambrace(b, D, s, m = M.STEEL, f = 1, o = {}) {
+  const L = D.armL / D.k, B = sideBones(s); b.bone(B.fa); b.mat(m); b.lathe([[.038 * f, -L + .02], [.044 * f, -L + .03, 1], [.05 * f, -L * .6], [.057 * f, -L * .3], [.05 * f, -.05], [.045 * f, -.04]], 11, { crease: 50 }); b.det(1, () => { b.mat(o.trim ?? M.TRIM); for (const y of [-L + .04, -.055]) b.tr(0, y, 0, 0, 0, 0, () => b.torus(.05 * f, .006, 12, 5)); b.tr(s * .05 * f, -L * .5, 0, 0, 0, 0, () => b.box(.014, L * .5, .036, .005)); });
+  b.mat(m); b.tr(0, .005, -.008, 0, 0, 0, () => { b.ball(.049 * f, .05 * f, .049 * f, 12); b.det(0, () => { b.mat(o.trim ?? M.TRIM); b.tr(s * .05 * f, 0, 0, s * PI / 2, 0, 0, () => b.cyl(.0, .0, 0)); }); });
+}
+export function rerebrace(b, D, s, m = M.STEEL, f = 1) { const L = D.armU / D.k, B = sideBones(s); b.bone(B.ua); b.mat(m); b.lathe([[.048 * f, -L + .05], [.055 * f, -L + .06, 1], [.064 * f, -L * .5], [.068 * f, -.08], [.06 * f, -.06]], 11, { crease: 50 }); }
+// layered shoulder: overlapping curved lames that ride on the upper arm
+export function spaulder(b, D, s, m = M.STEEL, o = {}) {
+  const f = o.f ?? 1, n = b.q === 0 ? (o.n ?? 4) : b.q === 1 ? 2 : 1, B = sideBones(s), len = (o.len ?? .17) * f, R = (o.r ?? .095) * f; b.bone(B.ua); b.push(); b.move(s * .012, .03 * f, 0);
+  for (let i = 0; i < n; i++) { const t = i / max(1, n), y = -t * len, r = R * (1 - t * .22) * (i === 0 ? 1.06 : 1), h = min(len / n * 1.55, r * .95); b.mat(m); b.push(); b.move(0, y, 0); b.rot(0, 0, s * (.38 - t * .3)); if (i === 0) b.lathe([[r * 1.02, -h * .62], [r * 1.06, -h * .5, 1], [r, -h * .1], [r * .82, h * .55], [r * .45, h * .95], [0, h * 1.08]], 14, { sz: 1.08, crease: 60 }); else b.lathe([[r * .98, -h * .6], [r * 1.05, -h * .5, 1], [r * .96, h * .3], [r * .86, h * .5]], 14, { sz: 1.06, crease: 55 }); b.det(1, () => { b.mat(o.trim ?? M.TRIM); b.move(0, -h * .53, 0); b.lathe([[r * 1.03, -.006], [r * 1.09, 0], [r * 1.03, .008]], 14, { sz: 1.07, crease: 80, keep: true }); }); b.pop(); } b.pop();
+}
+// ---------------- torso ----------------
+export function cuirass(b, D, m = M.STEEL, o = {}) {
+  const f = o.f ?? 1, w = D.shW / D.k * (o.wk ?? .92), h = D.chest / D.k, dz = (o.dz ?? .132) * f; b.bone(HB.CHEST); b.mat(m);
+  const pr = [[.74, -.05], [.79, -.035, 1], [.82, h * .12], [.98, h * .42], [1, h * .62], [.9, h * .84], [.62, h * .98], [.42, h * 1.03]]; b.lathe(pr.map(p => [p[0] * w, p[1], p[2]]), 22, { sz: dz / w, crease: 55 });
+  b.det(1, () => { // breast shaping, central ridge, back spine
+    b.shell((u, v) => { const x = (u - .5) * w * 1.36, y = h * (.2 + v * .62), q = 1 - pow(abs(x) / (w * .95), 2); return [x, y, dz * (sqrt(max(0, q)) * 1.02 + .06) + .012 * cos(x / w * 5.5) * (1 - pow(abs(v - .55) * 1.9, 2)) + (o.ridge ?? .016) * max(0, 1 - abs(x) / .03) * .7]; }, 16, 10, .012);
+    b.mat(o.trim ?? M.TRIM); b.tr(0, -.038, 0, 0, 0, 0, () => b.lathe([[w * .795, -.012], [w * .83, 0], [w * .795, .014]], 22, { sz: dz / w, crease: 80, keep: true })); b.mat(M.DARK); for (let i = 0; i < 4; i++) b.tr(0, h * (.15 + i * .18), -dz * (.95 + .03 * i), 0, 0, 0, () => b.box(.05, h * .13, .03, .008)); });
+}
+export function gorget(b, D, m = M.STEEL, f = 1, trim = M.TRIM) { const h = D.chest / D.k; b.bone(HB.CHEST); b.mat(m); b.tr(0, h * .97, 0, 0, 0, 0, () => { b.lathe([[.12 * f, -.03], [.105 * f, .005], [.082 * f, .055], [.09 * f, .075, 1], [.078 * f, .078]], 16, { sz: .95, crease: 50 }); b.det(1, () => { b.mat(trim); b.tr(0, .073, 0, 0, 0, 0, () => b.torus(.086 * f, .007, 16, 6)); }); }); }
+export function plackart(b, D, m = M.STEEL, f = 1, n = 3, trim = M.TRIM) { const w = D.waist / D.k; b.bone(HB.SPINE); const c = b.q === 0 ? n : 1; for (let i = 0; i < c; i++) { const y = (i + .2) / n * w; b.mat(m); b.tr(0, b.q === 0 ? y : w * .4, 0, 0, 0, 0, () => b.lathe([[.128 * f, -.03 * (b.q ? 2.4 : 1)], [.138 * f, -.02, 1], [.142 * f, .02], [.13 * f, .035 * (b.q ? 2 : 1)]], 18, { sx: 1.12, sz: .84, crease: 50 })); } }
+export function belt(b, D, m = M.LEATHER, f = 1, o = {}) { const y = .055; b.bone(HB.PELVIS); b.mat(m); b.tr(0, y, 0, 0, 0, 0, () => { b.lathe([[.145 * f, -.024], [.152 * f, -.018], [.152 * f, .018], [.145 * f, .024]], 18, { sx: 1.1, sz: .86, keep: true }); b.det(1, () => { b.mat(o.trim ?? M.TRIM); b.tr(0, 0, .134 * f, 0, 0, 0, () => { b.box(.062, .052, .018, .006); b.tr(0, 0, .01, 0, 0, 0, () => b.extrude(arc2(0, 0, .017, 0, TAU, 10).slice(0, 10), .01, .003)); }); if (o.pouch) { b.mat(M.LEATHER); for (const a of o.pouch) b.tr(sin(a) * .172 * f, -.025, cos(a) * .138 * f, a, 0, 0, () => { b.box(.06, .075, .04, .01); b.tr(0, .022, .004, 0, 0, 0, () => b.box(.064, .034, .042, .008)); }); } }); }); }
+// hanging armoured straps round the hips
+export function strapSkirt(b, D, m = M.LEATHER, o = {}) { const n = b.q === 0 ? (o.n ?? 16) : b.q === 1 ? 10 : 6, L = o.len ?? .24, f = o.f ?? 1; b.bone(HB.PELVIS); for (const row of b.q === 0 ? [0, 1] : [0]) for (let i = 0; i < n; i++) { const a = (i + row * .5) / n * TAU; if (o.back === false && cos(a) < -.42) continue; const r = .152 * f + row * .006, l = L * (row ? .72 : 1), w = TAU * r / n * 1.02; b.push(); b.move(sin(a) * r * 1.12, .035, cos(a) * r * .86); b.rot(a, 0, 0); b.rot(0, -.18, 0); b.mat(row ? (o.m2 ?? m) : m); b.shell((u, v) => [(.5 - u) * w, -v * l, .004 * cos((u - .5) * 3)], 2, 4, .008, { flex: (u, v) => v * .35 }); b.det(0, () => { b.mat(o.trim ?? M.TRIM); b.flex = .33; b.tr(0, -l + .012, .006, 0, 0, 0, () => b.box(w * .86, .028, .009, .003)); if (!row) b.rivet(0, -l * .5, .006, .008); b.flex = 0; }); b.pop(); } }
+export function tabard(b, D, m = M.CLOTH2, o = {}) { const L = o.len ?? .52, w = o.w ?? .2, f = o.f ?? 1; b.bone(HB.PELVIS); for (const s of o.back === false || D.cape && o.back === undefined ? [1] : S) { const sk = (u, v) => [HB.PELVIS, (u < .5) === (s > 0) ? HB.TL : HB.TR, min(1, v * 1.6) * (.2 + .44 * abs(u - .5))]; b.mat(m); b.push(); b.move(0, .05, s * (.135 * f + (o.out ?? .0))); if (s < 0) b.rot(PI, 0, 0); b.rot(0, -.06, 0); b.shell((u, v) => [(.5 - u) * w * (1 + v * .22), -v * L, .012 * sin(u * PI * 3) * v + .004], 8, 8, .006, { flex: (u, v) => v * .75, two: true, skin: sk }); b.bone(HB.PELVIS); b.det(1, () => { b.mat(o.trim ?? M.TRIM); b.shell((u, v) => [(.5 - u) * w * 1.23, -L * .955 - v * L * .05, .012 * sin(u * PI * 3) + .008], 8, 1, .006, { flex: () => .75, skin: (u, v) => sk(u, 1) }); b.bone(HB.PELVIS); if (o.emblem && s > 0) b.tr(0, -L * .62, .02, 0, 0, 0, () => { b.flex = .45; emblem(b, o.emblem, w * .34, .008); b.flex = 0; }); }); b.pop(); } }
+export function cape(b, D, m = M.CLOTH, o = {}) {
+  const k = D.k, cl = D.capeLen * (D.chest + D.waist + D.legU + D.legL) * .235 / k, w0 = o.w0 ?? .36, w1 = o.w1 ?? .62, W = u => (u - .5); b.mat(m); b.push(); b.flag |= FLAG.CHAIN; const n = 4;
+  const f = (u, v) => { const t = v * n, i = min(3, Math.floor(t * .99999)), y = -(t - i) * cl, wd = lerp(w0, w1, pow(v, .8)), fold = sin(u * PI * (o.folds ?? 9)) * .022 * min(1, v * 2.2 + .15); const x = W(u), wrap = pow(abs(x) * 2, 2.2) * .085 * (1 - v * .7); return [x * wd * 1.0, y + (i === 0 && v < .02 ? .0 : 0), fold + wrap * (v < .5 ? 1 : 1) - .01]; };
+  const rows = b.q === 0 ? 20 : b.q === 1 ? 12 : 8, cols = b.q === 0 ? 26 : b.q === 1 ? 12 : 5; const V = [], vv = []; b.panel(); const jag = o.jag ? u => 1 - o.jag * abs(((u * 7) % 1) - .5) : () => 1;
+  for (const side of [1, -1]) { const g = []; for (let i = 0; i <= cols; i++) for (let j = 0; j <= rows; j++) { const u = i / cols, v = j / rows * jag(u), t = v * n, seg = min(3, Math.floor(t * .99999)), fr = t - seg; b.b0 = HB.C0 + seg; let P = f(u, v), wt = 0; if (fr > .45 && seg < 3) { b.b1 = b.b0 + 1; wt = (fr - .45) / .55 * .5; } else b.b1 = 0; b.w = wt; if (fr < .45 && seg > 0) { b.b0 = HB.C0 + seg - 1; b.b1 = b.b0 + 1; b.w = .5 + (fr / .45) * .5; P = [P[0], P[1] - cl, P[2]]; } const e = .01, a = f(min(1, u + e), v), c = f(max(0, u - e), v), nx = -(a[2] - c[2]), nz = (a[0] - c[0]), l = sqrt(nx * nx + nz * nz) || 1; g.push(b.v(P[0], P[1], P[2] - side * .004, -nx / l * side, 0, -nz / l * side, 0, .12 + v * .55, side > 0 ? 1 : .55)); } const R = rows + 1; for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) { const a = i * R + j; side > 0 ? b.quad(g[a], g[a + 1], g[a + R + 1], g[a + R]) : b.quad(g[a], g[a + R], g[a + R + 1], g[a + 1]); } }
+  b.b1 = 0; b.w = 0; b.pop();
+}
+export const capeChain = D => D.capeLen * (D.chest + D.waist + D.legU + D.legL) * .235;
+// ---------------- weapons, held at the origin ----------------
+export function sword(b, o = {}) { // blade +Y, edges along Z
+  const L = o.len ?? .72, w = o.w ?? .058; b.mat(M.LEATHER); b.tr(0, -.07, 0, 0, 0, 0, () => b.cyl(.014, .015, .15, 8)); b.mat(M.TRIM); b.tr(0, -.095, 0, 0, 0, 0, () => b.ball(.024, .024, .024, 8)); b.push(); b.move(0, .085, 0); b.rot(PI / 2, 0, 0); b.mat(M.TRIM); if (o.guard === 'wide') { b.box(.26, .026, .034, .01); for (const s of S) b.tr(s * .13, .006, 0, 0, 0, 0, () => b.ball(.02, .02, .02, 7)); } else b.extrude([[-.075, .0], [-.055, .03], [0, .02], [.055, .03], [.075, .0], [.03, -.02], [-.03, -.02]], .036, .008); b.move(0, .012, 0); b.mat(o.m ?? M.STEEL); b.blade(L, w, .013, { wf: o.leaf === false ? undefined : t => t < .12 ? 1 - t * 1.6 : t < .62 ? .81 + sin((t - .12) / .5 * PI * .62) * .32 : max(0, 1.12 * pow(1 - (t - .62) / .38, .72)) }); b.det(1, () => { b.mat(M.GLOW2); b.blade(L * .7, .009, .016, { n: 4 }); }); b.pop();
+}
+export function roundShield(b, o = {}) { const R = o.r ?? .43, em = o.emblem; b.push(); b.move(0, .02, .075); b.push(); b.rot(0, PI / 2, 0); b.mat(o.m ?? M.SECOND); b.lathe([[R, -.012], [R * .97, .004, 1], [R * .86, .02], [R * .5, .062], [0, .082]], 34, { crease: 60 }); b.mat(M.LEATHER); b.lathe([[0, .066], [R * .5, .046], [R * .86, .004], [R, -.016]].map(p => p), 26, { crease: 80, keep: true }); b.mat(M.TRIM); b.det(2, () => b.tr(0, -.004, 0, 0, 0, 0, () => b.torus(R * .985, .014, 34, 7))); b.pop(); b.det(1, () => { b.mat(M.TRIM); if (em) b.tr(0, 0, .07, 0, 0, 0, () => emblem(b, em, R * .66, .03)); b.det(0, () => { for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; b.rivet(sin(a) * R * .9, cos(a) * R * .9, .014, .011); } }); b.mat(M.LEATHER); b.tr(0, 0, -.02, 0, 0, 0, () => b.torus(.055, .012, 10, 6, PI, 0)); }); b.pop(); }
+// ---------------- helmets ----------------
+export function crestHelm(b, o = {}) { // closed war helm with cheek plates and tall crest
+  b.bone(HB.HEAD); b.mat(M.STEEL); b.push(); b.move(0, .02, .008); const r = .108;
+  b.lathe([[.098, -.045], [.106, -.03, 1], [r, .02], [r, .09], [.1, .14], [.08, .185], [.045, .213], [0, .222]], 22, { sz: 1.16, crease: 70 });
+  // dark face, eye band and cheek plates
+  b.mat(M.RUBBER); b.tr(0, .075, .1, 0, 0, 0, () => b.box(.12, .1, .04, .01)); b.mat(M.GLOW); for (const s of S) b.tr(s * .034, .098, .1245, s * .28, 0, s * -.16, () => b.box(.036, .011, .01, .002));
+  b.mat(M.STEEL); for (const s of S) { b.tr(s * .054, .025, .1, s * .42, .06, 0, () => b.extrude([[-.045, -.105], [.02, -.1], [.045, -.02], [.05, .055], [.012, .062], [-.018, .048], [-.045, .06]].map(p => [p[0] * s, p[1]]), .014, .004)); }
+  b.tr(0, .085, .127, 0, 0, 0, () => b.extrude([[-.012, .06], [.012, .06], [.013, -.035], [0, -.05], [-.013, -.035]], .018, .005)); b.tr(0, .137, .08, 0, -.35, 0, () => b.box(.17, .022, .09, .008));
+  b.det(1, () => { b.mat(M.TRIM); b.tr(0, .128, .012, 0, 0, 0, () => b.lathe([[.108, -.01], [.114, 0], [.108, .01]], 22, { sz: 1.15, crease: 80, keep: true })); b.tr(0, -.036, .0, 0, 0, 0, () => b.lathe([[.1, -.008], [.108, 0], [.1, .01]], 20, { sz: 1.12, crease: 80, keep: true })); });
+  // crest: a stiff fin of bristles following the skull
+  const cr = o.crest ?? .1; if (cr) { const N = 9, a0 = -.5, a1 = 2.55, P = (t, h) => { const a = a0 + (a1 - a0) * t, R = .118 + h * cr * (.75 + .35 * sin(t * PI)); return [-(sin(a) * R * 1.18 - .012), .095 + cos(a) * R * 1.02]; }; b.push(); b.rot(PI / 2, 0, 0); b.mat(M.TRIM); const lo = [], hi = []; for (let i = 0; i <= N; i++) { lo.push(P(i / N, .0)); hi.push(P(i / N, .16)); } const poly = [...lo, ...hi.reverse()]; b.extrude(poly, .03, .006); const lo2 = [], hi2 = []; for (let i = 0; i <= N; i++) { lo2.push(P(i / N, .14)); hi2.push(P(i / N, 1 + (b.q === 0 && i % 2 ? -.06 : 0))); } b.mat(M.CLOTH); b.extrude([...lo2, ...hi2.reverse()], .036, .008); b.pop(); } b.pop();
+}
+export function greatHelm(b, o = {}) { // flat-topped great helm with sight slit, breath holes and a raised ridge
+  b.bone(HB.HEAD); b.push(); b.move(0, .005, .006); const m = o.m ?? M.PRIMARY; b.mat(m); const n = 18;
+  b.lathe([[.104, -.055], [.114, -.04, 1], [.118, .03], [.119, .1], [.115, .175], [.108, .198, 1], [.09, .213], [0, .222]], n, { sz: 1.14, crease: 48 });
+  b.shell((u, v) => { const a = (u - .5) * 2.1, y = -.075 + v * .275, r = .122 + .02 * pow(max(0, cos(a)), 8) * (1 - v * .4); return [sin(a) * r, y, cos(a) * r * 1.16]; }, 16, 8, .01);
+  b.mat(M.RUBBER); for (const s of S) b.tr(s * .046, .118, .134, s * .36, 0, 0, () => b.box(.078, .017, .012, .003)); b.mat(M.GLOW); for (const s of S) b.tr(s * .045, .118, .1375, s * .36, 0, 0, () => b.box(.06, .0075, .01, .002));
+  b.mat(M.TRIM); b.tr(0, .062, .158, 0, 0, 0, () => b.box(.018, .24, .014, .005)); b.tr(0, .142, .003, 0, 0, 0, () => b.lathe([[.119, -.009], [.126, 0], [.119, .009]], n, { sz: 1.17, crease: 80, keep: true })); b.det(1, () => { b.tr(0, .094, .003, 0, 0, 0, () => b.lathe([[.119, -.007], [.1255, 0], [.119, .007]], n, { sz: 1.17, crease: 80, keep: true })); b.tr(0, .203, 0, 0, 0, 0, () => b.torus(.1, .007, 20, 6)); });
+  b.det(0, () => { b.mat(M.RUBBER); for (const s of S) for (let r = 0; r < 4; r++) for (let c = 0; c < 3 - (r === 3 ? 1 : 0); c++) { const a = s * (.2 + c * .16), R = .128; b.rivet(sin(a) * R, .05 - r * .026, cos(a) * R * 1.17, .0055, sin(a), 0, cos(a)); } b.mat(M.TRIM); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; b.rivet(sin(a) * .112, .186, cos(a) * .112 * 1.14, .005, sin(a), 0, cos(a)); } });
+  if (o.top === 'crown') { b.mat(M.TRIM); b.tr(0, .205, 0, 0, 0, 0, () => { for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; b.tr(sin(a) * .098, 0, cos(a) * .11, a, -.12, 0, () => b.extrude([[-.022, -.01], [.022, -.01], [.014, .035], [0, .075 + (i % 3 ? 0 : .02)], [-.014, .035]], .01, .003)); } }); }
+  if (o.top === 'plume') { b.mat(M.TRIM); b.tr(0, .215, -.02, 0, 0, 0, () => b.cyl(.026, .018, .05, 8, .004)); b.mat(M.CLOTH); b.flex = .25; b.tube([[0, .25, -.02], [0, .36, -.06], [0, .39, -.17], [0, .3, -.29], [0, .13, -.36]], t => .028 + .05 * sin(min(1, t * 1.15 + .1) * PI), 10); b.flex = 0; }
+  b.pop();
+}
+// rectangular power pack: a tall housing with cells, cooling ribs, conduits, gauges and hatch detail
+export function powerPack(b, D, o = {}) {
+  const f = o.f ?? 1, w = (o.w ?? .34) * f, h = (o.h ?? .42) * f, d = (o.d ?? .17) * f, y = D.chest / D.k * .52 + (o.y ?? .02), z = -(o.z ?? .15) - d / 2; b.bone(HB.CHEST); b.push(); b.move(0, y, z); b.mat(o.m ?? M.PRIMARY); b.box(w, h, d, .022); b.det(2, () => { b.mat(M.DARK); b.tr(0, 0, -d * .06, 0, 0, 0, () => b.box(w * .82, h * 1.05, d * .98, .014)); });
+  b.det(1, () => {
+    b.mat(M.GLOW2); for (let i = 0; i < 3; i++) b.tr((i - 1) * w * .235, h * .13, -d / 2 - .004, 0, 0, 0, () => b.box(w * .1, h * .46, .02, .006)); b.mat(M.STEEL); for (let i = 0; i < 3; i++) for (const t of [-.12, .38]) b.tr((i - 1) * w * .235, h * t, -d / 2 - .008, 0, 0, 0, () => b.box(w * .17, h * .055, .034, .006));
+    b.det(0, () => { for (let i = 0; i < 4; i++) b.tr((i - 1.5) * w * .235, h * .13, -d / 2 - .01, 0, 0, 0, () => b.box(w * .035, h * .52, .026, .004)); b.mat(M.TRIM); for (let i = 0; i < 7; i++) b.tr(0, -h * .2 - i * h * .037, -d / 2 - .006, 0, 0, 0, () => b.box(w * .62, h * .017, .022, .003)); b.mat(M.PRIMARY); for (const s of S) { b.tr(s * w * .38, -h * .32, -d / 2 - .004, 0, 0, 0, () => b.box(w * .13, h * .24, .024, .006)); b.rivetRow([s * w * .46, h * .42, -d / 2], [s * w * .46, -h * .42, -d / 2], 7, .006, [0, 0, -1]); } b.mat(M.GLOW); b.tr(w * .38, -h * .3, -d / 2 - .02, 0, 0, 0, () => b.box(.018, .03, .01, .002)); b.mat(M.STEEL); b.tr(-w * .38, -h * .3, -d / 2 - .016, 0, PI / 2, 0, () => b.torus(.02, .005, 12, 5)); });
+    b.mat(M.STEEL); for (const s of S) { b.tube([[s * w * .5, -h * .25, 0], [s * (w * .5 + .035), -h * .3, .02], [s * (w * .5 + .02), -h * .48, .09], [s * w * .32, -h * .56, .16]], .013, 7); b.tr(s * w * .52, h * .1, 0, 0, 0, 0, () => b.box(.03, h * .4, d * .55, .008)); }
+    b.mat(M.TRIM); for (const y1 of [.5, -.5]) b.tr(0, h * y1, 0, 0, 0, 0, () => b.box(w * 1.04, .018, d * 1.06, .006));
+  }); if (o.twin) for (const s of S) { b.mat(M.STEEL); b.tr(s * w * .33, h * .5, .01, 0, 0, 0, () => { b.cyl(.034, .03, .12, 10, .006); b.mat(M.DARK); b.tr(0, .115, 0, 0, 0, 0, () => b.cyl(.024, .024, .012, 8)); }); } b.pop();
+}

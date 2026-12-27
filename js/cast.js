@@ -1,0 +1,20 @@
+// The people of the war, and which likeness each of them wears.
+export const CAST = {
+  maelin: { n: 'Maelin Orr', t: 'Warden of the Books', f: 'valor', r: 'elite', c: '#e9d9a8' },
+  hale: { n: 'Edric Hale', t: 'Knight Captain', f: 'valor', r: 'hero', c: '#ffb3a1' },
+  ysolt: { n: 'Ysolt Hale', t: 'Knight Captain', f: 'valor', r: 'shock', c: '#ffcf9a' },
+  corvane: { n: 'Corvane', t: 'Tessarius of the Black Vigil', f: 'valor', r: 'vigil', c: '#c9d2da' },
+  brannoch: { n: 'Old Brannoch', t: 'Castellan', f: 'valor', r: 'walker', c: '#b9c8e8' },
+  dravane: { n: 'Osk Dravane', t: 'General of the Compact', f: 'compact', r: 'hero', c: '#cfd3a0' },
+  oyun: { n: 'Tamar Oyun', t: 'Khan of the Galehorde', f: 'gale', r: 'hero', c: '#ffd98a' },
+  nil: { n: 'Vesper Nil', t: 'Broker, Eclipse Syndicate', f: 'eclipse', r: 'hero', c: '#e58adf' },
+  emperor: { n: 'The Ninth Emperor', t: 'Kiln Dynasty', f: 'kiln', r: 'hero', c: '#f0a070' },
+  hesk: { n: 'Hesk Varling', t: 'Harpooner Jarl of Winterfast', f: 'winter', r: 'hero', c: '#a8d4ee' },
+  brask: { n: 'Brask', t: 'Forgemother of the Foundry', f: 'foundry', r: 'hero', c: '#ff9a5c' },
+  eleven: { n: 'Proof Eleven', t: 'Axiom Array', f: 'axiom', r: 'hero', c: '#a6f5a0' },
+  alder: { n: 'Grandmother Alder', t: 'Voice of the Thornwild', f: 'thorn', r: 'hero', c: '#b8e08a' },
+  rhule: { n: 'Justicar Rhule', t: 'Voltaic Tribunal', f: 'tribunal', r: 'hero', c: '#cdb8ff' },
+  thessaly: { n: 'Aum Thessaly', t: 'High Reckoner of the Orrery', f: 'orrery', r: 'hero', c: '#ffe28a' },
+  herald: { n: 'Dawn\'s Herald', t: 'Colossus of the Order', f: 'valor', r: 'titan', c: '#ffffff' },
+  you: { n: 'You', t: 'Marshal of the Order', f: 'valor', r: 'jugg', c: '#ffffff' },
+};
