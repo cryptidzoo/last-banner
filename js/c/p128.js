@@ -1,0 +1,1 @@
+import{cadence_default}from"./p62.js";import{bandTheme}from"./p79.js";import{__export}from"./p135.js";var slipper_exports={};__export(slipper_exports,{default:()=>slipper_default});var slipper_default=bandTheme("slipper",cadence_default);export{slipper_default,slipper_exports};

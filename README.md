@@ -1,6 +1,6 @@
 # Last Banner
 
-A 3D far-future sandbox battle game with 20 factions, 300 battlefields across fifteen worlds, a 20-battle story campaign, conquest, and multiplayer battles for up to four players.
+A 3D far-future sandbox battle game with 36 factions, 477 battlefields across 36 worlds, city sieges, fleet battles in space, a 20-battle story campaign, a 61-battle Republic campaign, conquest, and multiplayer battles for up to four players.
 
 ## Play
 

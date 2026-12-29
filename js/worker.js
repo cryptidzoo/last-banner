@@ -1,9 +1,1 @@
-// The rules run here, off the page's main thread, so a heavy moment never stalls the picture.
-import { SimCore } from './simcore.js';
-let core = null;
-onmessage = e => {
-  const m = e.data; try {
-    if (m.k === 'init') { core = new SimCore(m.cfg); if (m.cfg.load) core.run(m.cfg.load, v => postMessage({ k: 'prog', v })); const r = core.init(); postMessage({ k: 'init', id: m.id, r }, [r.snap.buf]); }
-    else if (m.k === 'step' && core) { const t = performance.now(), r = core.step(m.cmds, m.buf); r.ms = performance.now() - t; postMessage({ k: 'step', id: m.id, r }, [r.buf]); }
-  } catch (err) { postMessage({ k: 'err', id: m.id, msg: String(err && err.stack || err) }); }
-};
+import{SimCore,nativesOf}from"./c/p7.js";import{loadThemes}from"./c/p73.js";import{keepBare,tellBare}from"./c/p2.js";import"./c/p103.js";import"./c/p16.js";import"./c/p13.js";import"./c/p49.js";import"./c/p8.js";import"./c/p59.js";import"./c/p11.js";import"./c/p113.js";import"./c/p135.js";tellBare(b=>postMessage({k:"bare",b}));var core=null,line=Promise.resolve(),busy=0;onmessage=e=>{let m=e.data,f=m.k==="init"?[...m.cfg.teams,...nativesOf(m.cfg)].map(t=>t.faction):m.k==="themes"?m.f:null;if(!f&&!busy)return take(m);busy++,line=line.then(()=>f&&loadThemes(f)).then(()=>{busy--,take(m)},err=>{busy--,postMessage({k:"err",id:m.id,msg:String(err)})})};function take(m){try{if(m.k==="init"){m.bare&&keepBare(m.bare),core=new SimCore(m.cfg),keepBare(null),m.cfg.load&&core.run(m.cfg.load,v=>postMessage({k:"prog",v}));let r=core.init();postMessage({k:"init",id:m.id,r},[r.snap.buf])}else if(m.k==="again"&&core){let r=core.init();postMessage({k:"init",id:m.id,r},[r.snap.buf])}else if(m.k==="step"&&core){let t=performance.now(),r=core.step(m.cmds,m.buf);r.ms=performance.now()-t,postMessage({k:"step",id:m.id,r},[r.buf])}}catch(err){postMessage({k:"err",id:m.id,msg:String(err&&err.stack||err)})}}

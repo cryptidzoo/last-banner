@@ -1,0 +1,1 @@
+import{rail_default}from"./p61.js";import{bandTheme}from"./p79.js";import{__export}from"./p135.js";var school_exports={};__export(school_exports,{default:()=>school_default});var school_default=bandTheme("school",rail_default);export{school_default,school_exports};
